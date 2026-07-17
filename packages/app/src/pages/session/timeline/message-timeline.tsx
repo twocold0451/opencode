@@ -76,6 +76,7 @@ import { observeElementOffsetReconnectAware } from "./observe-element-offset"
 import { createTimelineProjection } from "./projection"
 import { MessageComment, SummaryDiff, TimelineRow, TimelineRowMap } from "./rows"
 import { filterVirtualIndexes } from "./virtual-items"
+import { MessageNavigationRail } from "./message-navigation-rail"
 
 const emptyMessages: MessageType[] = []
 const emptyParts: PartType[] = []
@@ -253,6 +254,9 @@ export function MessageTimeline(props: {
   centered: boolean
   setContentRef: (el: HTMLDivElement) => void
   userMessages: UserMessage[]
+  messagePreview: (id: string) => string
+  selectedMessageID?: string
+  onSelectMessage: (message: UserMessage) => void
   anchor: (id: string) => string
   setRevealMessage?: (fn: (id: string) => void) => void
   setScrollToEnd?: (fn: () => void) => void
@@ -488,6 +492,12 @@ export function MessageTimeline(props: {
     () => new Map(virtualizer.getVirtualItems().map((item) => [item.key, item] as const)),
   )
   const virtualRowKeys = createMemo(() => virtualizer.getVirtualItems().map((item) => item.key as string))
+  const messagePreviews = createMemo(
+    () => new Map(props.userMessages.map((message) => [message.id, props.messagePreview(message.id)] as const)),
+  )
+  const messageNavigationMarkers = createMemo(() =>
+    props.userMessages.map((message) => ({ message, preview: messagePreviews().get(message.id) ?? "" })),
+  )
   createEffect(() => {
     props.setRevealMessage?.((id) => {
       const index = messageRowIndex().get(id)
@@ -1365,6 +1375,12 @@ export function MessageTimeline(props: {
           </button>
         </Show>
       </div>
+      <MessageNavigationRail
+        markers={messageNavigationMarkers()}
+        label={language.t("context.stats.userMessages")}
+        activeMessageID={props.selectedMessageID ?? activeMessageID()}
+        onSelect={props.onSelectMessage}
+      />
       <ScrollView
         viewportRef={bindListRoot}
         onWheel={handleListWheel}

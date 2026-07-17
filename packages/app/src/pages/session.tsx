@@ -2215,6 +2215,12 @@ export default function Page() {
                     if (root) scheduleScrollState(root)
                   }}
                   userMessages={visibleUserMessages()}
+                  messagePreview={line}
+                  selectedMessageID={store.messageId}
+                  onSelectMessage={(message) => {
+                    autoScroll.pause()
+                    scrollToMessage(message, "smooth")
+                  }}
                   setHistoryAnchor={(handlers) => {
                     captureHistoryAnchor = handlers.capture
                     restoreHistoryAnchor = handlers.restore
