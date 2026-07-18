@@ -1,0 +1,62 @@
+name: build-desktop
+
+on:
+  push:
+    branches: [message-navigation]
+  workflow_dispatch:
+    inputs:
+      sync_upstream:
+        description: Merge upstream/dev before building
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  build-windows:
+    if: github.repository != 'anomalyco/opencode'
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: message-navigation
+
+      - name: Sync from upstream
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.sync_upstream }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/anomalyco/opencode.git
+          git fetch upstream dev
+          git merge upstream/dev --no-edit
+        continue-on-error: true
+
+      - uses: ./.github/actions/setup-bun
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build
+        working-directory: packages/desktop
+        run: bun run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          OPENCODE_CHANNEL: dev
+
+      - name: Package
+        working-directory: packages/desktop
+        run: npx electron-builder --win --publish never --config electron-builder.config.ts
+        env:
+          OPENCODE_CHANNEL: dev
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencode-desktop-windows-x64
+          path: |
+            packages/desktop/dist/*.exe
+            packages/desktop/dist/*.blockmap
