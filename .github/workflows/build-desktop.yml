@@ -47,6 +47,10 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
           OPENCODE_CHANNEL: dev
 
+      - name: Set repository for electron-builder
+        working-directory: packages/desktop
+        run: bun -e "const p = JSON.parse(await Bun.file('package.json').text()); p.repository = 'https://github.com/${{ github.repository }}'; await Bun.write('package.json', JSON.stringify(p, null, 2)+'\n')"
+
       - name: Package
         working-directory: packages/desktop
         run: npx electron-builder --win --publish never --config electron-builder.config.ts
